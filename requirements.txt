@@ -1,0 +1,5 @@
+flask>=3.1
+flask-cors>=6.0
+pandas>=3.0
+matplotlib>=3.6
+numpy>=2.0

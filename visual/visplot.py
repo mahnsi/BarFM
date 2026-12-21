@@ -3,7 +3,7 @@ import pandas as pd
 import numpy as np
 import matplotlib.pyplot as plt
 from matplotlib.animation import FuncAnimation
-import matplotlib.cm as cm
+import matplotlib
 from matplotlib.animation import FFMpegWriter
 
 # -----------------------------
@@ -64,7 +64,7 @@ total_frames = (len(df) - 1) * STEPS_PER_PERIOD + 1
 # Stable colors
 # -----------------------------
 
-cmap = cm.get_cmap("tab20", len(artists))
+cmap = matplotlib.colormaps["tab20"].resampled(len(artists))
 colors = {artist: cmap(i) for i, artist in enumerate(artists)}
 
 # -----------------------------
