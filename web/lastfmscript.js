@@ -4,7 +4,6 @@
 //all time- by month and year (one set a month)
 //for custom, just have a year selection or month of the year selection
 
-const APIkey = "976a55f9469d78ad881fc3daa33cf5b3";
 let chartTitle = '';
 
 document.addEventListener('DOMContentLoaded', function() {
@@ -84,7 +83,7 @@ function getEpoch(username) {
   return new Promise((resolve, reject) => {
       const currentDate = new Date();
       const unixTime_s = (currentDate.getTime()) / 1000;
-      const URL = "http://ws.audioscrobbler.com/2.0/?method=user.getinfo&user=" + username + "&api_key=" + APIkey + "&format=json";
+      const URL = "http://localhost:5001/lastfm?method=user.getinfo&user=" + username;
 
       fetch(URL)
           .then(response => {
@@ -171,11 +170,10 @@ async function getDataSet(username, period, year) {
    const top_artists = new Set(); //artists that reach the top 10 in at least one period
       for (const i of period_ends){
         //changes 'to' and from=i values based on iteration
-        const URL = "http://ws.audioscrobbler.com/2.0/?method=user.getweeklyartistchart&user=" +
+        const URL = "http://localhost:5001/lastfm?method=user.getweeklyartistchart&user=" +
           username 
           +"&from="+ from
           +"&to="+ i
-          + "&api_key=" + APIkey
           + "&format=json";
 
         const response = await fetch(URL);
