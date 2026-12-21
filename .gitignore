@@ -1,5 +1,6 @@
 output.json
 data.json
 *.gif
+*.mp4
 
 .DS_Store
