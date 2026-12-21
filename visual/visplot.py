@@ -56,6 +56,12 @@ if len(df) == 1:
 TOP_N = 10
 STEPS_PER_PERIOD = 50      # smoothness
 INTERVAL = 30              # speed (ms)
+FPS = 30
+MAX_SECONDS = 60           # longest video; long time frames move faster instead of getting longer
+MIN_STEPS = 5              # never fewer frames than this per period, so it stays smooth
+
+# with many periods (e.g. All Time), use fewer frames per period to stay under MAX_SECONDS
+STEPS_PER_PERIOD = max(MIN_STEPS, min(STEPS_PER_PERIOD, (MAX_SECONDS * FPS) // (len(df) - 1)))
 
 # +1 so the last frame shows the final period exactly
 total_frames = (len(df) - 1) * STEPS_PER_PERIOD + 1
@@ -191,5 +197,5 @@ ani = FuncAnimation(
 print(f"Saving animation...")
 
 
-writer = FFMpegWriter(fps=30, bitrate=1800)
+writer = FFMpegWriter(fps=FPS, bitrate=1800)
 ani.save("visual/visplot.mp4", writer=writer)

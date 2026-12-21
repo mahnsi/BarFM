@@ -259,7 +259,13 @@ async function getDataSet(username, period, year) {
     });
 
     function pollForAnimation() {
+      const pollStart = Date.now();
       const pollInterval = setInterval(() => {
+        if (Date.now() - pollStart > 5 * 60 * 1000) { //give up after 5 minutes
+          clearInterval(pollInterval);
+          chartTitle.textContent = "The animation is taking too long. Try again.";
+          return;
+        }
         fetch("http://localhost:5001/render_status")
           .then(res => res.json())
           .then(result => {
