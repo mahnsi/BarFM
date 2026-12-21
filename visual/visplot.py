@@ -13,6 +13,14 @@ from matplotlib.animation import FFMpegWriter
 with open("visual/output.json", "r") as f:
     raw = json.load(f)
 
+# New format: {"labels": [...], "artists": {name: [count per period]}}
+# Old format: {name: [count per period]} with no labels
+if "artists" in raw:
+    labels = raw.get("labels") or []
+    raw = raw["artists"]
+else:
+    labels = []
+
 # Convert to equal-length integer lists
 clean = {}
 max_len = 0
@@ -29,6 +37,18 @@ for artist in clean:
 df = pd.DataFrame(clean)
 artists = df.columns.tolist()
 
+if len(df) == 0:
+    raise SystemExit("No data to plot.")
+
+labels = [str(l) for l in labels][:len(df)]
+labels += [f"Period {i + 1}" for i in range(len(labels), len(df))]
+
+# With one period there is nothing to animate: repeat it so the
+# video shows a still chart instead of failing.
+if len(df) == 1:
+    df = pd.concat([df, df], ignore_index=True)
+    labels = labels * 2
+
 # -----------------------------
 # Animation parameters
 # -----------------------------
@@ -37,7 +57,8 @@ TOP_N = 10
 STEPS_PER_PERIOD = 50      # smoothness
 INTERVAL = 30              # speed (ms)
 
-total_frames = (len(df) - 1) * STEPS_PER_PERIOD
+# +1 so the last frame shows the final period exactly
+total_frames = (len(df) - 1) * STEPS_PER_PERIOD + 1
 
 # -----------------------------
 # Stable colors
@@ -53,13 +74,13 @@ colors = {artist: cmap(i) for i, artist in enumerate(artists)}
 fig, ax = plt.subplots(figsize=(14, 8))
 plt.subplots_adjust(left=0.35)
 
-max_value = df.values.max()
+max_value = max(df.values.max(), 1)
 ax.set_xlim(0, max_value * 1.1)
 ax.set_ylim(-0.5, TOP_N - 0.5)
 ax.invert_yaxis()
 ax.set_yticks([])
-ax.set_xlabel("Value")
-ax.set_title("Bar Chart Race")
+ax.set_xlabel("Plays")
+ax.set_title(labels[0])
 
 # Persistent objects
 bars = {}
@@ -98,7 +119,11 @@ def interpolate(frame):
     alpha = step / STEPS_PER_PERIOD
 
     v0 = df.iloc[period]
-    v1 = df.iloc[period + 1]
+    if period + 1 < len(df):
+        v1 = df.iloc[period + 1]
+    else:  # final frame
+        v1 = v0
+        alpha = 0
 
     values = v0 + (v1 - v0) * alpha
 
@@ -119,10 +144,9 @@ def interpolate(frame):
 def update(frame):
     values, ranks = interpolate(frame)
 
-    period = frame // STEPS_PER_PERIOD
-
-    # Update dynamic title
-    ax.set_title(f"Bar Chart Race — Date {period}")
+    # Show the period the bars are heading towards
+    period = min(frame // STEPS_PER_PERIOD + (1 if frame % STEPS_PER_PERIOD else 0), len(df) - 1)
+    ax.set_title(labels[period])
 
     # Determine top N at this moment
     sorted_now = sorted(artists, key=lambda a: values[a], reverse=True)
